@@ -98,7 +98,8 @@ h1 {
   gap: 0.6rem;
 }
 
-.repo-form input {
+.repo-form input,
+.search-control input {
   min-width: 0;
   min-height: 2.85rem;
   padding: 0.7rem 0.85rem;
@@ -110,11 +111,13 @@ h1 {
   font: inherit;
 }
 
-.repo-form input::placeholder {
+.repo-form input::placeholder,
+.search-control input::placeholder {
   color: #78889d;
 }
 
-.repo-form input:focus-visible {
+.repo-form input:focus-visible,
+.search-control input:focus-visible {
   border-color: #75d8be;
   box-shadow: 0 0 0 3px rgb(117 216 190 / 18%);
 }
@@ -190,6 +193,71 @@ h1 {
   border-bottom: 1px solid #253246;
 }
 
+.city-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  gap: 1.25rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  border-bottom: 1px solid #253246;
+}
+
+.search-control label {
+  display: block;
+  margin-bottom: 0.55rem;
+  color: #d3deec;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.search-control input {
+  width: 100%;
+  min-height: 2.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.search-status {
+  min-height: 1rem;
+  margin: 0.45rem 0 0;
+  color: #8395ab;
+  font-size: 0.72rem;
+}
+
+.legend-title {
+  margin: 0 0 0.7rem;
+  color: #8395ab;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #b6c5d8;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.legend-swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  flex: 0 0 auto;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 0.2rem;
+}
+
 .repo-label {
   margin: 0 0 0.3rem;
   color: #8395ab;
@@ -219,9 +287,10 @@ h1 {
   white-space: nowrap;
 }
 
-.demo-badge span {
+.demo-badge > span:first-child {
   width: 0.45rem;
   height: 0.45rem;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: #68e0b5;
   box-shadow: 0 0 0.75rem #68e0b5;
@@ -240,6 +309,130 @@ h1 {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.city-stage canvas:active {
+  cursor: grabbing;
+}
+
+.file-tooltip {
+  position: absolute;
+  z-index: 3;
+  max-width: min(18rem, calc(100% - 1rem));
+  overflow: hidden;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #456172;
+  border-radius: 0.5rem;
+  background: #101b29;
+  color: #e8f4ff;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.file-tooltip[hidden] {
+  display: none;
+}
+
+.file-details {
+  padding: 1rem clamp(1rem, 3vw, 1.5rem) 1.25rem;
+  border-top: 1px solid #253246;
+  background: #111d2b;
+}
+
+.file-details[hidden],
+.file-link[hidden],
+.demo-file-note[hidden] {
+  display: none;
+}
+
+.details-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.details-eyebrow {
+  margin: 0 0 0.3rem;
+  color: #74dfc1;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.details-heading h3 {
+  margin: 0;
+  color: #eef4ff;
+  font-size: 1rem;
+}
+
+.close-button {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #384b61;
+  border-radius: 0.55rem;
+  background: #182638;
+  color: #d4dfed;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  background: #20334a;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.details-grid div {
+  min-width: 0;
+}
+
+.details-grid dt {
+  margin-bottom: 0.25rem;
+  color: #8395ab;
+  font-size: 0.7rem;
+}
+
+.details-grid dd {
+  margin: 0;
+  color: #e1ebf7;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.detail-path {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #83e4c7;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.file-link:hover {
+  text-decoration: underline;
+}
+
+.demo-file-note {
+  margin: 0;
+  color: #9aaac0;
+  font-size: 0.76rem;
 }
 
 .loading-overlay {
@@ -333,6 +526,11 @@ h1 {
     flex-direction: column;
   }
 
+  .city-tools {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
   .repo-form-row {
     grid-template-columns: 1fr 1fr;
   }
@@ -343,6 +541,15 @@ h1 {
 
   .demo-badge {
     margin-top: 0.1rem;
+  }
+
+  .details-grid {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+
+  .legend-items {
+    gap: 0.5rem 0.75rem;
   }
 }
 

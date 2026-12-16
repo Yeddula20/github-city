@@ -17,7 +17,7 @@ export const DEMO_FILES = [
   { path: ".github/workflows/deploy.yml", size: 1600 },
 ];
 
-const FILE_CATEGORIES = {
+export const FILE_CATEGORIES = {
   JavaScript: { color: "#f4b942", extensions: ["js", "jsx", "mjs", "cjs"] },
   TypeScript: { color: "#63a6ff", extensions: ["ts", "tsx"] },
   Styles: { color: "#68d6c6", extensions: ["css", "scss", "sass", "less"] },
@@ -25,6 +25,7 @@ const FILE_CATEGORIES = {
   Data: { color: "#e6a56b", extensions: ["json", "yml", "yaml", "toml"] },
   Docs: { color: "#b7a4ff", extensions: ["md", "mdx", "txt", "rst"] },
   Images: { color: "#dd80c8", extensions: ["svg", "png", "jpg", "jpeg", "gif", "webp"] },
+  Other: { color: "#94a3b8", extensions: [] },
 };
 
 const EXTENSION_CATEGORIES = new Map(
@@ -35,13 +36,17 @@ const EXTENSION_CATEGORIES = new Map(
 
 export function getFileCategory(path) {
   const fileName = path.split("/").at(-1) ?? "";
+  if (/^(readme|license|licence|copying|notice|changelog|contributing)(\..*)?$/i.test(fileName)) {
+    return "Docs";
+  }
+
   const extension = fileName.split(".").at(-1)?.toLowerCase();
   return EXTENSION_CATEGORIES.get(extension) ?? "Other";
 }
 
 export function getFileColor(path) {
   const category = getFileCategory(path);
-  return FILE_CATEGORIES[category]?.color ?? "#94a3b8";
+  return FILE_CATEGORIES[category].color;
 }
 
 export function getBuildingHeight(size) {

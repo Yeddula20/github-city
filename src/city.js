@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { getBuildingHeight, getFileColor } from "./demo-data.js";
 
 const DISTRICT_SIZE = 10;
@@ -84,7 +85,7 @@ function createBuilding(file, index, position, layout) {
   return building;
 }
 
-function addDistrict(scene, folder, files, index, columnCount, rowCount) {
+function addDistrict(scene, folder, files, index, columnCount, rowCount, buildings) {
   const row = Math.floor(index / columnCount);
   const column = index % columnCount;
   const position = {
@@ -114,16 +115,19 @@ function addDistrict(scene, folder, files, index, columnCount, rowCount) {
     spacingZ: BUILDING_AREA_DEPTH / buildingRows,
   };
   files.forEach((file, fileIndex) => {
-    group.add(createBuilding(file, fileIndex, { x: 0, z: 0 }, layout));
+    const building = createBuilding(file, fileIndex, { x: 0, z: 0 }, layout);
+    buildings.push(building);
+    group.add(building);
   });
   scene.add(group);
 }
 
-export function createCity(container, files) {
+export function createCity(container, files, { onSelect, tooltip } = {}) {
   if (files.length === 0) {
     throw new Error("The demo city needs at least one sample file.");
   }
 
+  const buildings = [];
   const districts = getDistricts(files);
   const columnCount = Math.ceil(Math.sqrt(districts.length));
   const rowCount = Math.ceil(districts.length / columnCount);
@@ -162,8 +166,100 @@ export function createCity(container, files) {
   scene.add(cityGround);
 
   districts.forEach(([folder, districtFiles], index) => {
-    addDistrict(scene, folder, districtFiles, index, columnCount, rowCount);
+    addDistrict(scene, folder, districtFiles, index, columnCount, rowCount, buildings);
   });
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = false;
+  controls.minDistance = Math.max(4, maxDimension * 0.24);
+  controls.maxDistance = maxDimension * 4;
+  controls.maxPolarAngle = Math.PI / 2 - 0.06;
+  controls.target.set(0, 0, 0);
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pressedPointer = null;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function getBuildingAtPointer(event) {
+    const bounds = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+    pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    return (
+      raycaster
+        .intersectObjects(buildings, false)
+        .find((intersection) => intersection.object.visible)?.object ?? null
+    );
+  }
+
+  function hideTooltip() {
+    if (tooltip) {
+      tooltip.hidden = true;
+    }
+    renderer.domElement.style.cursor = "grab";
+  }
+
+  function onPointerMove(event) {
+    const building = getBuildingAtPointer(event);
+    if (!building?.userData.file) {
+      hideTooltip();
+      return;
+    }
+
+    renderer.domElement.style.cursor = "pointer";
+    if (!tooltip) {
+      return;
+    }
+
+    const bounds = container.getBoundingClientRect();
+    tooltip.textContent = building.userData.file.path.split("/").at(-1);
+    tooltip.title = building.userData.file.path;
+    tooltip.hidden = false;
+    const left = Math.min(
+      event.clientX - bounds.left + 14,
+      bounds.width - tooltip.offsetWidth - 8,
+    );
+    const top = Math.min(
+      event.clientY - bounds.top + 14,
+      bounds.height - tooltip.offsetHeight - 8,
+    );
+    tooltip.style.left = `${Math.max(8, left)}px`;
+    tooltip.style.top = `${Math.max(8, top)}px`;
+  }
+
+  function onPointerDown(event) {
+    if (event.button !== 0) {
+      pressedPointer = null;
+      return;
+    }
+
+    pressedPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function onPointerUp(event) {
+    if (!pressedPointer || pressedPointer.id !== event.pointerId) {
+      return;
+    }
+
+    const moved = Math.hypot(
+      event.clientX - pressedPointer.x,
+      event.clientY - pressedPointer.y,
+    );
+    pressedPointer = null;
+    if (moved > 5) {
+      return;
+    }
+
+    const building = getBuildingAtPointer(event);
+    if (building?.userData.file) {
+      hideTooltip();
+      onSelect?.(building.userData.file);
+    }
+  }
 
   function resize() {
     const { clientWidth, clientHeight } = container;
@@ -174,20 +270,49 @@ export function createCity(container, files) {
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(clientWidth, clientHeight);
-    renderer.render(scene, camera);
+    render();
   }
 
+  renderer.domElement.style.touchAction = "none";
+  renderer.domElement.style.cursor = "grab";
+  renderer.domElement.addEventListener("pointermove", onPointerMove);
+  renderer.domElement.addEventListener("pointerleave", hideTooltip);
+  renderer.domElement.addEventListener("pointerdown", onPointerDown);
+  renderer.domElement.addEventListener("pointerup", onPointerUp);
+  controls.addEventListener("change", render);
   window.addEventListener("resize", resize);
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
   resize();
-
-  renderer.render(scene, camera);
+  controls.update();
+  render();
 
   return {
     districtCount: districts.length,
     buildingCount: files.length,
+    search(query) {
+      const normalizedQuery = query.trim().toLowerCase();
+      let matchCount = 0;
+      for (const building of buildings) {
+        const matches =
+          normalizedQuery === "" ||
+          building.userData.file.path.toLowerCase().includes(normalizedQuery);
+        building.visible = matches;
+        if (matches) {
+          matchCount += 1;
+        }
+      }
+      hideTooltip();
+      render();
+      return matchCount;
+    },
     dispose() {
+      controls.removeEventListener("change", render);
+      controls.dispose();
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("pointerleave", hideTooltip);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("resize", resize);
       resizeObserver.disconnect();
       scene.traverse((object) => {

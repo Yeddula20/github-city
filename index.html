@@ -12,7 +12,8 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
         }
       }
     </script>
@@ -65,13 +66,79 @@
             <span id="source-label">DEMO MODE</span>
           </span>
         </div>
+        <div class="city-tools">
+          <div class="search-control">
+            <label for="file-search">Search files</label>
+            <input
+              id="file-search"
+              type="search"
+              placeholder="Search by file name or path"
+              autocomplete="off"
+            />
+            <p id="search-status" class="search-status" role="status">
+              Showing all sample files
+            </p>
+          </div>
+          <div class="file-legend" aria-label="File type color legend">
+            <p class="legend-title">FILE TYPE COLORS</p>
+            <ul id="file-legend-list" class="legend-items"></ul>
+          </div>
+        </div>
         <div id="city-stage" class="city-stage" aria-label="3D city visualization">
           <p class="city-message" role="status">Building your demo city…</p>
           <div id="loading-overlay" class="loading-overlay" hidden>
             <span class="loading-spinner" aria-hidden="true"></span>
             <span id="loading-text">Fetching repository files…</span>
           </div>
+          <div id="file-tooltip" class="file-tooltip" role="tooltip" hidden></div>
         </div>
+        <aside
+          id="file-details"
+          class="file-details"
+          aria-labelledby="file-details-title"
+          aria-live="polite"
+          hidden
+        >
+          <div class="details-heading">
+            <div>
+              <p class="details-eyebrow">SELECTED BUILDING</p>
+              <h3 id="file-details-title">File details</h3>
+            </div>
+            <button id="close-details" class="close-button" type="button">
+              Close
+            </button>
+          </div>
+          <dl class="details-grid">
+            <div>
+              <dt>Name</dt>
+              <dd id="detail-name"></dd>
+            </div>
+            <div>
+              <dt>Path</dt>
+              <dd id="detail-path" class="detail-path"></dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd id="detail-size"></dd>
+            </div>
+            <div>
+              <dt>Type</dt>
+              <dd id="detail-type"></dd>
+            </div>
+          </dl>
+          <a
+            id="file-link"
+            class="file-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+          >
+            View file on GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <p id="demo-file-note" class="demo-file-note" hidden>
+            This is bundled sample data, so it has no GitHub file link.
+          </p>
+        </aside>
         <div class="city-card-footer">
           <p id="city-status" role="status">Loading bundled sample files…</p>
           <p id="city-source-note" class="no-api-note">
@@ -81,8 +148,8 @@
       </section>
 
       <p class="phase-note">
-        Each folder is a district. Building height is based on file size; color is
-        based on file type.
+        Drag to rotate · Scroll or pinch to zoom · Right-drag or two fingers to
+        pan · Click a building for details
       </p>
     </main>
   </body>
