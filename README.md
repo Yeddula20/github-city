@@ -21,7 +21,8 @@ browser; it has no backend and never needs a GitHub token.
    ```
 
    On Windows, if `python` is not recognized, try `py -m http.server 8000`.
-4. Open <http://localhost:8000> in your browser.
+4. Open <http://127.0.0.1:8000> in your browser. If `localhost` works in your
+   setup, it points to the same local server.
 5. To stop the server, return to the terminal and press `Ctrl+C`.
 
 Serve the folder over HTTP instead of double-clicking `index.html`; browser
