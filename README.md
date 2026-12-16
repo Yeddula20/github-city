@@ -21,8 +21,9 @@ browser; it has no backend and never needs a GitHub token.
    ```
 
    On Windows, if `python` is not recognized, try `py -m http.server 8001`.
-4. Open <http://127.0.0.1:8001> in your browser. Using port 8001 avoids
-   conflicts with older local servers that may still be using port 8000.
+4. Open <http://127.0.0.1:8001> in your browser. The updated worktree preview
+   uses port 8001; port 8000 may still serve an older checkout, so use the
+   matching URL for the server you started from this folder.
 5. To stop the server, return to the terminal and press `Ctrl+C`.
 
 Serve the folder over HTTP instead of double-clicking `index.html`; browser
