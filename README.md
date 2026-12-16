@@ -17,13 +17,14 @@ browser; it has no backend and never needs a GitHub token.
 3. Start the local server:
 
    ```sh
-   python -m http.server 8001
+   python -m http.server 8000
    ```
 
-   On Windows, if `python` is not recognized, try `py -m http.server 8001`.
-4. Open <http://127.0.0.1:8001> in your browser. The updated worktree preview
-   uses port 8001; port 8000 may still serve an older checkout, so use the
-   matching URL for the server you started from this folder.
+   On Windows, if `python` is not recognized, try `py -m http.server 8000`.
+4. Open <http://127.0.0.1:8000> in your browser. The URL port must match the
+   server command. If port 8000 is already in use, start the server on 8001
+   instead (`python -m http.server 8001`) and open
+   <http://127.0.0.1:8001>.
 5. To stop the server, return to the terminal and press `Ctrl+C`.
 
 Serve the folder over HTTP instead of double-clicking `index.html`; browser
