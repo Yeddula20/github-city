@@ -17,24 +17,48 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% 0%, rgb(33 82 110 / 28%), transparent 58%),
+    radial-gradient(ellipse at 50% 0%, rgb(33 82 110 / 26%), transparent 58%),
     #0c1220;
 }
 
 .page {
-  width: min(100% - 2rem, 960px);
+  width: min(100% - 2rem, 1120px);
   margin: 0 auto;
-  padding: clamp(3rem, 10vh, 7rem) 0;
+  padding: clamp(1.5rem, 5vw, 3.5rem) 0 2.5rem;
 }
 
 .intro {
+  display: grid;
+  justify-items: center;
   text-align: center;
 }
 
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #eef4ff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid #3b6b70;
+  border-radius: 0.65rem;
+  background: #14373d;
+  color: #83f0d1;
+  font-size: 0.7rem;
+}
+
 .eyebrow {
-  margin: 0 0 0.8rem;
+  margin: 2.3rem 0 0.75rem;
   color: #74dfc1;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -42,47 +66,150 @@ body {
 
 h1 {
   margin: 0;
-  font-size: clamp(2.8rem, 9vw, 5.5rem);
-  letter-spacing: -0.07em;
+  font-size: clamp(2.55rem, 7vw, 4.8rem);
+  letter-spacing: -0.075em;
+  line-height: 0.98;
 }
 
 .description {
+  max-width: 36rem;
   margin: 1rem 0 0;
   color: #abb9cc;
-  font-size: clamp(1rem, 3vw, 1.25rem);
+  font-size: clamp(0.98rem, 2.5vw, 1.12rem);
+  line-height: 1.6;
 }
 
-.preview {
-  display: grid;
-  justify-items: center;
-  margin-top: clamp(2.5rem, 8vh, 5rem);
-  padding: clamp(2rem, 6vw, 4rem) 1.5rem;
+.city-card {
+  overflow: hidden;
+  margin-top: clamp(2rem, 5vw, 3.25rem);
   border: 1px solid #29374a;
-  border-radius: 1.5rem;
-  background: linear-gradient(145deg, rgb(22 37 53 / 90%), rgb(14 22 36 / 90%));
+  border-radius: 1.25rem;
+  background: rgb(15 24 38 / 94%);
+  box-shadow: 0 28px 80px rgb(0 0 0 / 24%);
+}
+
+.city-card-header,
+.city-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+}
+
+.city-card-header {
+  border-bottom: 1px solid #253246;
+}
+
+.repo-label {
+  margin: 0 0 0.3rem;
+  color: #8395ab;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.city-card-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #31584e;
+  border-radius: 999px;
+  background: #142a29;
+  color: #9ce8ce;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.demo-badge span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #68e0b5;
+  box-shadow: 0 0 0.75rem #68e0b5;
+}
+
+.city-stage {
+  position: relative;
+  min-height: 360px;
+  height: clamp(360px, 56vw, 590px);
+  background:
+    radial-gradient(ellipse at 50% 85%, rgb(43 94 100 / 20%), transparent 58%),
+    #0d1722;
+}
+
+.city-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.city-message {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  color: #aebdd0;
+  font-size: 0.9rem;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.city-card-footer {
+  flex-wrap: wrap;
+  border-top: 1px solid #253246;
+}
+
+.city-card-footer p {
+  margin: 0;
+  color: #91a2b8;
+  font-size: 0.78rem;
+}
+
+#city-status {
+  color: #c8d6e8;
+  font-weight: 600;
+}
+
+.phase-note {
+  margin: 1.1rem 0 0;
+  color: #7f90a6;
+  font-size: 0.8rem;
+  line-height: 1.5;
   text-align: center;
 }
 
-.preview-icon {
-  display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
-  place-items: center;
-  border: 1px solid #3b6b70;
-  border-radius: 1rem;
-  background: #14373d;
-  color: #83f0d1;
-  font-weight: 800;
-}
+@media (max-width: 540px) {
+  .page {
+    width: min(100% - 1.25rem, 1120px);
+  }
 
-.preview h2 {
-  margin: 1.5rem 0 0;
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
-}
+  .city-stage {
+    min-height: 350px;
+    height: 62vh;
+  }
 
-.preview p {
-  max-width: 38rem;
-  margin: 0.75rem 0 0;
-  color: #abb9cc;
-  line-height: 1.6;
+  .city-card-header,
+  .city-card-footer {
+    align-items: flex-start;
+  }
+
+  .city-card-footer {
+    flex-direction: column;
+  }
+
+  .demo-badge {
+    margin-top: 0.1rem;
+  }
 }

@@ -9,25 +9,51 @@
     />
     <title>GitHub City</title>
     <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
     <main class="page">
       <header class="intro">
+        <a class="brand" href="./" aria-label="GitHub City home">
+          <span class="brand-mark" aria-hidden="true">GC</span>
+          <span>GitHub City</span>
+        </a>
         <p class="eyebrow">A repository, reimagined</p>
-        <h1>GitHub City</h1>
+        <h1>Every folder,<br />a new district.</h1>
         <p class="description">
-          Turn a repository's files into a city you can explore.
+          A tiny codebase can still have a big skyline. Take a look around the
+          sample city.
         </p>
       </header>
 
-      <section class="preview" aria-labelledby="preview-title">
-        <div class="preview-icon" aria-hidden="true">GH</div>
-        <h2 id="preview-title">Your city is taking shape</h2>
-        <p id="phase-status" role="status">
-          The starter page is ready. Phase 2 adds a 3D demo city.
-        </p>
+      <section class="city-card" aria-labelledby="city-heading">
+        <div class="city-card-header">
+          <div>
+            <p class="repo-label">SAMPLE REPOSITORY</p>
+            <h2 id="city-heading">github-city</h2>
+          </div>
+          <span class="demo-badge"><span aria-hidden="true"></span> DEMO MODE</span>
+        </div>
+        <div id="city-stage" class="city-stage" aria-label="3D city visualization">
+          <p class="city-message" role="status">Building your demo city…</p>
+        </div>
+        <div class="city-card-footer">
+          <p id="city-status" role="status">Loading bundled sample files…</p>
+          <p class="no-api-note">Built-in sample data · no GitHub API calls</p>
+        </div>
       </section>
+
+      <p class="phase-note">
+        Phase 2 preview. In a later phase, you’ll be able to rotate, zoom, search,
+        and inspect each building.
+      </p>
     </main>
   </body>
 </html>
