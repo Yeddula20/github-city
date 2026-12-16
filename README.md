@@ -1,40 +1,79 @@
 # GitHub City
 
-GitHub City turns a repository's files into an interactive 3D city. Each folder
-becomes a district, and each file becomes a building.
+GitHub City turns the files in a public GitHub repository into a small 3D city.
+Each folder is a district and each file is a building. The app runs in your
+browser; it has no backend and never needs a GitHub token.
 
-## Run the demo
+## What you need
 
-1. Install Python if it is not already installed.
-2. Open a terminal in this folder.
-3. Run `python -m http.server 8000`.
+- A recent web browser with WebGL enabled.
+- Python 3 to run a tiny local web server.
+- An internet connection so the browser can load Three.js from its CDN.
+
+## Start the app
+
+1. Download or clone this repository.
+2. Open a terminal in the `github-city` folder.
+3. Start the local server:
+
+   ```sh
+   python -m http.server 8000
+   ```
+
+   On Windows, if `python` is not recognized, try `py -m http.server 8000`.
 4. Open <http://localhost:8000> in your browser.
-5. Press `Ctrl+C` in the terminal to stop the local server.
+5. To stop the server, return to the terminal and press `Ctrl+C`.
 
-The demo uses sample file data bundled with the app, so it makes no GitHub API
-calls and needs no token or backend. The Three.js library is loaded from a CDN,
-so your browser needs an internet connection to display the 3D scene.
+Serve the folder over HTTP instead of double-clicking `index.html`; browser
+modules need a local web server.
 
 ## Build a city from GitHub
 
-1. Copy the main URL of a public repository, for example
+1. Copy the main URL of a **public** repository, such as
    `https://github.com/octocat/Hello-World`.
-2. Paste it into the repository box and select **Build City**.
-3. GitHub City reads the repository's default branch and turns its files into
-   buildings. You can select **Try Demo** at any time to return to the bundled
-   sample city without contacting GitHub.
+2. Paste the URL into the box and select **Build City**.
+3. GitHub City reads the repository's default branch and displays its files.
+   Select **Try Demo** whenever you want to return to the bundled sample data.
 
-The app sends unauthenticated requests to GitHub's public REST API. GitHub limits
-unauthenticated requests, so if you reach that limit, wait until the time shown
-in the message and try again. A city contains at most 500 files; the page says
-when it is showing only the first 500 or when GitHub reports an incomplete tree.
+The app makes unauthenticated requests to GitHub's public REST API. It does not
+send credentials. GitHub applies rate limits to unauthenticated requests; if you
+reach one, the app explains when to try again. A city shows no more than 500
+files and says when GitHub reports an incomplete tree.
 
-## Explore a city
+The built-in demo makes no GitHub API requests. It uses bundled sample data, so
+you can explore the city without choosing a repository.
 
-- Drag on the city to rotate it. Scroll or pinch to zoom.
+## Explore the city
+
+- Drag to rotate. Scroll or pinch to zoom.
 - Right-drag with a mouse, or use two fingers, to pan.
-- Hover over a building to see its file name. Click it to see its path, size,
-  type, and (for GitHub repositories) a link to the file.
-- Search by a file name or path to show matching buildings. Use **Try Demo** to
-  return to the sample data at any time.
+- Hover over a building to see its filename.
+- Click a building to see its full path, size, and file type. For GitHub
+  repositories, the details include a link to that file. Demo files are
+  examples, so they do not have GitHub links.
+- Search by filename or path to show matching buildings.
 - Use the color legend to identify file types.
+
+Building height is scaled logarithmically from file size, with a cap so very
+large files do not tower over the city.
+
+## Run the tests
+
+The tests use Node's built-in test runner; no packages need to be installed.
+From the project folder, run:
+
+```sh
+node --test
+```
+
+The tests cover repository URL parsing, GitHub API responses and limits, file
+type colors, and building-height scaling.
+
+## Troubleshooting
+
+- **The 3D view is blank:** Check that WebGL is enabled and that your browser can
+  reach the Three.js CDN.
+- **A repository will not load:** Check that the URL is the repository's main
+  GitHub page and that the repository is public.
+- **You reached a rate limit:** Wait until the time in the message, then try
+  again. The bundled demo remains available through **Try Demo**.
