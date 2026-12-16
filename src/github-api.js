@@ -1,9 +1,70 @@
 const API_ROOT = "https://api.github.com";
 const MAX_FILES = 500;
+const CACHE_PREFIX = "github-city:cache:v1:";
+const COMMIT_CACHE_TTL = 10 * 60 * 1000;
+const TREE_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
 const API_HEADERS = {
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28",
 };
+const responseCache = new Map();
+
+function readCachedValue(key, ttl) {
+  const now = Date.now();
+  const memoryEntry = responseCache.get(key);
+  if (memoryEntry && now - memoryEntry.savedAt < ttl) {
+    return memoryEntry.value;
+  }
+  responseCache.delete(key);
+
+  const storageKey = `${CACHE_PREFIX}${key}`;
+  let storage;
+  let serialized;
+  try {
+    storage = globalThis.localStorage;
+    serialized = storage?.getItem(storageKey);
+  } catch (error) {
+    console.warn("Browser storage is unavailable; using in-memory history cache only.", error);
+    return undefined;
+  }
+  if (!serialized) {
+    return undefined;
+  }
+
+  try {
+    const entry = JSON.parse(serialized);
+    if (!Number.isFinite(entry.savedAt) || !("value" in entry)) {
+      throw new Error("Cached GitHub response is missing its timestamp or value.");
+    }
+    if (now - entry.savedAt >= ttl) {
+      storage.removeItem(storageKey);
+      return undefined;
+    }
+    responseCache.set(key, entry);
+    return entry.value;
+  } catch (error) {
+    console.warn("Ignoring an unreadable cached GitHub response.", error);
+    try {
+      storage.removeItem(storageKey);
+    } catch (removeError) {
+      console.warn("Could not remove the unreadable GitHub cache entry.", removeError);
+    }
+    return undefined;
+  }
+}
+
+function writeCachedValue(key, value) {
+  const entry = { savedAt: Date.now(), value };
+  responseCache.set(key, entry);
+  try {
+    globalThis.localStorage?.setItem(
+      `${CACHE_PREFIX}${key}`,
+      JSON.stringify(entry),
+    );
+  } catch (error) {
+    console.warn("Could not save history to browser storage; it remains cached for this session.", error);
+  }
+}
 
 function createResponseError(response, payload) {
   if (response.status === 404) {
@@ -55,6 +116,36 @@ async function getGitHubJson(url) {
   }
 
   return payload;
+}
+
+function getFilesFromTree(tree, allowEmpty = false) {
+  if (!Array.isArray(tree.tree)) {
+    throw new Error("GitHub returned an unexpected file tree. Try again.");
+  }
+
+  const allFiles = tree.tree
+    .filter((entry) => entry?.type === "blob" && typeof entry.path === "string")
+    .sort((left, right) => left.path.localeCompare(right.path));
+  const files = allFiles.slice(0, MAX_FILES).map((entry) => {
+    const file = {
+      path: entry.path,
+      size: Number.isFinite(entry.size) && entry.size >= 0 ? entry.size : 0,
+    };
+    if (typeof entry.sha === "string") {
+      file.sha = entry.sha;
+    }
+    return file;
+  });
+
+  if (!allowEmpty && files.length === 0) {
+    throw new Error("No files were found in the default branch. Try another public repository.");
+  }
+
+  return {
+    files,
+    capped: allFiles.length > MAX_FILES,
+    truncated: tree.truncated === true,
+  };
 }
 
 export function parseRepositoryUrl(input) {
@@ -115,27 +206,78 @@ export async function fetchRepositoryFiles(input) {
   const tree = await getGitHubJson(
     `${API_ROOT}${repoPath}/git/trees/${encodeURIComponent(metadata.default_branch)}?recursive=1`,
   );
-  if (!Array.isArray(tree.tree)) {
-    throw new Error("GitHub returned an unexpected file tree. Try again.");
-  }
-
-  const allFiles = tree.tree
-    .filter((entry) => entry?.type === "blob" && typeof entry.path === "string")
-    .sort((left, right) => left.path.localeCompare(right.path));
-  const files = allFiles.slice(0, MAX_FILES).map((entry) => ({
-    path: entry.path,
-    size: Number.isFinite(entry.size) && entry.size >= 0 ? entry.size : 0,
-  }));
-
-  if (files.length === 0) {
-    throw new Error("No files were found in the default branch. Try another public repository.");
-  }
+  const fileTree = getFilesFromTree(tree);
 
   return {
+    owner,
+    repository,
     fullName: metadata.full_name || `${owner}/${repository}`,
     defaultBranch: metadata.default_branch,
-    files,
-    capped: allFiles.length > MAX_FILES,
-    truncated: tree.truncated === true,
+    ...fileTree,
   };
+}
+
+export async function fetchRecentCommits(repository) {
+  const { owner, repository: name, defaultBranch } = repository ?? {};
+  if (
+    typeof owner !== "string" ||
+    typeof name !== "string" ||
+    typeof defaultBranch !== "string" ||
+    defaultBranch === ""
+  ) {
+    throw new Error("A loaded public repository is needed to read its commit history.");
+  }
+
+  const cacheKey = `commits:${owner}/${name}:${defaultBranch}`;
+  const cached = readCachedValue(cacheKey, COMMIT_CACHE_TTL);
+  if (cached) {
+    return { ...cached, fromCache: true };
+  }
+
+  const url = `${API_ROOT}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits?sha=${encodeURIComponent(defaultBranch)}&per_page=30`;
+  const payload = await getGitHubJson(url);
+  if (!Array.isArray(payload)) {
+    throw new Error("GitHub returned an unexpected commit history. Try again.");
+  }
+
+  const commits = payload
+    .filter((commit) => typeof commit?.sha === "string" && /^[a-f0-9]{40,64}$/i.test(commit.sha))
+    .slice(0, 30)
+    .map((commit) => ({
+      sha: commit.sha,
+      date: commit.commit?.author?.date ?? commit.commit?.committer?.date ?? null,
+      message: commit.commit?.message?.split(/\r?\n/, 1)[0]?.trim() || "(no commit message)",
+    }));
+
+  if (commits.length === 0) {
+    throw new Error("No commits were found for this repository's default branch.");
+  }
+
+  const result = { commits };
+  writeCachedValue(cacheKey, result);
+  return { ...result, fromCache: false };
+}
+
+export async function fetchCommitSnapshot(repository, commitSha) {
+  const { owner, repository: name } = repository ?? {};
+  if (
+    typeof owner !== "string" ||
+    typeof name !== "string" ||
+    typeof commitSha !== "string" ||
+    !/^[a-f0-9]{40,64}$/i.test(commitSha)
+  ) {
+    throw new Error("GitHub returned an invalid commit ID for this history view.");
+  }
+
+  const cacheKey = `tree:${owner}/${name}:${commitSha}`;
+  const cached = readCachedValue(cacheKey, TREE_CACHE_TTL);
+  if (cached) {
+    return { ...cached, fromCache: true };
+  }
+
+  const url = `${API_ROOT}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/trees/${encodeURIComponent(commitSha)}?recursive=1`;
+  const tree = await getGitHubJson(url);
+  const result = getFilesFromTree(tree, true);
+  writeCachedValue(cacheKey, result);
+  return { ...result, fromCache: false };
 }

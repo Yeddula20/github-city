@@ -43,6 +43,21 @@ files and says when GitHub reports an incomplete tree.
 The built-in demo makes no GitHub API requests. It uses bundled sample data, so
 you can explore the city without choosing a repository.
 
+## Explore recent commits
+
+After building a city from a public repository, choose **Load last 30 commits**
+to show its recent history. Move the slider from older commits to the latest
+one. Commit file trees are fetched only as you explore them, and previously
+loaded commit lists and trees are cached in browser storage when available.
+Commit lists are cached for 10 minutes; commit trees are cached for 30 days.
+
+Added buildings grow into place, changed buildings briefly glow, and deleted
+files appear as translucent red buildings. The change counts compare each
+selected commit with the next older commit in the returned history. The oldest
+commit has no older comparison in this timeline. Historical file sizes and
+building heights are labeled approximate. If loading history fails, GitHub
+City explains the problem and switches to its built-in demo data.
+
 ## Explore the city
 
 - Drag to rotate. Scroll or pinch to zoom.
@@ -66,8 +81,9 @@ From the project folder, run:
 node --test
 ```
 
-The tests cover repository URL parsing, GitHub API responses and limits, file
-type colors, and building-height scaling.
+The tests cover repository URL parsing, GitHub API responses and limits,
+commit-history and snapshot caching, file type colors, and building-height
+scaling.
 
 ## Troubleshooting
 

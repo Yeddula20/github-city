@@ -1,6 +1,10 @@
 import { createCity } from "./city.js";
 import { DEMO_FILES, FILE_CATEGORIES, getFileCategory } from "./demo-data.js";
-import { fetchRepositoryFiles } from "./github-api.js";
+import {
+  fetchCommitSnapshot,
+  fetchRecentCommits,
+  fetchRepositoryFiles,
+} from "./github-api.js";
 
 const form = document.querySelector("#repo-form");
 const repoInput = document.querySelector("#repo-url");
@@ -27,6 +31,16 @@ const detailSize = document.querySelector("#detail-size");
 const detailType = document.querySelector("#detail-type");
 const fileLink = document.querySelector("#file-link");
 const demoFileNote = document.querySelector("#demo-file-note");
+const historyPanel = document.querySelector("#history-panel");
+const loadHistoryButton = document.querySelector("#load-history");
+const historySlider = document.querySelector("#history-slider");
+const historyPosition = document.querySelector("#history-commit-position");
+const historySummary = document.querySelector("#history-commit-summary");
+const historyHeightNote = document.querySelector("#history-height-note");
+const historyStatus = document.querySelector("#history-status");
+const addedCount = document.querySelector("#added-count");
+const changedCount = document.querySelector("#changed-count");
+const deletedCount = document.querySelector("#deleted-count");
 
 if (
   !(form instanceof HTMLFormElement) ||
@@ -52,7 +66,17 @@ if (
   !(detailSize instanceof HTMLElement) ||
   !(detailType instanceof HTMLElement) ||
   !(fileLink instanceof HTMLAnchorElement) ||
-  !(demoFileNote instanceof HTMLElement)
+  !(demoFileNote instanceof HTMLElement) ||
+  !(historyPanel instanceof HTMLElement) ||
+  !(loadHistoryButton instanceof HTMLButtonElement) ||
+  !(historySlider instanceof HTMLInputElement) ||
+  !(historyPosition instanceof HTMLElement) ||
+  !(historySummary instanceof HTMLElement) ||
+  !(historyHeightNote instanceof HTMLElement) ||
+  !(historyStatus instanceof HTMLElement) ||
+  !(addedCount instanceof HTMLElement) ||
+  !(changedCount instanceof HTMLElement) ||
+  !(deletedCount instanceof HTMLElement)
 ) {
   throw new Error("The city page is missing a required form or display element.");
 }
@@ -60,6 +84,9 @@ if (
 let currentCity;
 let currentFiles = DEMO_FILES;
 let currentRepository = null;
+let historyCommits = [];
+let historySnapshots = new Map();
+let historyRequestId = 0;
 
 function setLoading(isLoading, text = "") {
   buildButton.disabled = isLoading;
@@ -75,7 +102,8 @@ function getFileUrl(path) {
     .split("/")
     .map(encodeURIComponent)
     .join("/");
-  const branchPath = currentRepository.defaultBranch
+  const revision = currentRepository.selectedCommitSha || currentRepository.defaultBranch;
+  const branchPath = revision
     .split("/")
     .map(encodeURIComponent)
     .join("/");
@@ -151,24 +179,243 @@ function renderFileLegend() {
   }
 }
 
-function showCity(files, name, source, note, repository = null) {
+function showCity(files, name, source, note, repository = null, options = {}) {
   const nextCity = createCity(stage, files, {
     onSelect: showFileDetails,
     tooltip,
+    changedFiles: options.changedFiles,
+    deletedFiles: options.deletedFiles,
   });
   const previousCity = currentCity;
   currentCity = nextCity;
   currentFiles = files;
-  currentRepository = repository;
+  currentRepository = repository
+    ? { ...repository, selectedCommitSha: options.commitSha ?? null }
+    : null;
   previousCity?.dispose();
   repoLabel.textContent = source;
   cityHeading.textContent = name;
   sourceLabel.textContent = source === "SAMPLE REPOSITORY" ? "DEMO MODE" : "PUBLIC REPO";
   sourceNote.textContent = note;
   stage.setAttribute("aria-label", `3D city for ${name}`);
-  searchInput.value = "";
+  if (!options.preserveSearch) {
+    searchInput.value = "";
+  }
   detailsPanel.hidden = true;
-  updateSearch();
+  updateSearch(searchInput.value);
+}
+
+function resetHistory() {
+  historyRequestId += 1;
+  historyCommits = [];
+  historySnapshots = new Map();
+  historyPanel.hidden = true;
+  historySlider.disabled = true;
+  historySlider.min = "0";
+  historySlider.max = "0";
+  historySlider.value = "0";
+  historyPosition.textContent = "Load commit history to begin.";
+  historySummary.textContent = "";
+  historyHeightNote.hidden = true;
+  historyStatus.textContent = "Commit history is available for public GitHub repositories.";
+  loadHistoryButton.textContent = "Load last 30 commits";
+  addedCount.textContent = "0";
+  changedCount.textContent = "0";
+  deletedCount.textContent = "0";
+  loadHistoryButton.disabled = false;
+}
+
+function getSnapshot(repository, commitSha) {
+  if (!historySnapshots.has(commitSha)) {
+    const request = fetchCommitSnapshot(repository, commitSha).catch((error) => {
+      historySnapshots.delete(commitSha);
+      throw error;
+    });
+    historySnapshots.set(commitSha, request);
+  }
+  return historySnapshots.get(commitSha);
+}
+
+function getCommitDate(commit) {
+  if (!commit.date) {
+    return "date unavailable";
+  }
+  const date = new Date(commit.date);
+  return Number.isNaN(date.getTime()) ? "date unavailable" : date.toLocaleString();
+}
+
+function getCommitChanges(current, older) {
+  const olderFiles = new Map((older?.files ?? []).map((file) => [file.path, file]));
+  const currentPaths = new Set(current.files.map((file) => file.path));
+  const changedFiles = new Map();
+  const deletedFiles = [];
+  let added = 0;
+  let changed = 0;
+
+  if (older) {
+    for (const file of current.files) {
+      const previous = olderFiles.get(file.path);
+      if (!previous) {
+        added += 1;
+        changedFiles.set(file.path, "added");
+      } else if (
+        (file.sha && previous.sha && file.sha !== previous.sha) ||
+        file.size !== previous.size
+      ) {
+        changed += 1;
+        changedFiles.set(file.path, "changed");
+      }
+    }
+
+    for (const file of older.files) {
+      if (!currentPaths.has(file.path)) {
+        deletedFiles.push(file);
+      }
+    }
+  }
+
+  return { added, changed, deleted: deletedFiles.length, changedFiles, deletedFiles };
+}
+
+async function showSelectedHistoryCommit() {
+  if (!currentRepository || historyCommits.length === 0) {
+    return;
+  }
+
+  const requestId = ++historyRequestId;
+  const repository = currentRepository;
+  const selectedPosition = Number(historySlider.value);
+  const commitIndex = historyCommits.length - 1 - selectedPosition;
+  const commit = historyCommits[commitIndex];
+  const olderCommit = historyCommits[commitIndex + 1] ?? null;
+  historySlider.disabled = true;
+  loadHistoryButton.disabled = true;
+  setLoading(true, "Loading this commit's files…");
+  historyStatus.textContent = "Loading the selected commit and its previous snapshot…";
+
+  try {
+    const [current, older] = await Promise.all([
+      getSnapshot(repository, commit.sha),
+      olderCommit ? getSnapshot(repository, olderCommit.sha) : Promise.resolve(null),
+    ]);
+    if (requestId !== historyRequestId || currentRepository?.fullName !== repository.fullName) {
+      return;
+    }
+
+    const changes = getCommitChanges(current, older);
+    showCity(
+      current.files,
+      repository.fullName,
+      "PUBLIC REPOSITORY",
+      `Commit ${commit.sha.slice(0, 7)} · historical file sizes are approximate`,
+      repository,
+      {
+        changedFiles: changes.changedFiles,
+        deletedFiles: changes.deletedFiles,
+        commitSha: commit.sha,
+        preserveSearch: true,
+      },
+    );
+    historyPosition.textContent =
+      `Commit ${selectedPosition + 1} of ${historyCommits.length} · ${getCommitDate(commit)}`;
+    historySummary.textContent = commit.message;
+    historyHeightNote.hidden = selectedPosition === historyCommits.length - 1;
+    addedCount.textContent = String(changes.added);
+    changedCount.textContent = String(changes.changed);
+    deletedCount.textContent = String(changes.deleted);
+
+    const notes = [];
+    if (current.capped || current.truncated || older?.capped || older?.truncated) {
+      notes.push("At least one commit tree is incomplete; change counts may be underreported.");
+    }
+    if (!older) {
+      notes.push("This is the oldest commit in the returned window; earlier changes are not compared.");
+    }
+    notes.push(current.fromCache ? "Loaded from cache." : "Loaded from GitHub.");
+    historyStatus.textContent = notes.join(" ");
+    status.textContent =
+      `${repository.fullName} · commit ${commit.sha.slice(0, 7)} · ${current.files.length} files`;
+  } catch (error) {
+    if (requestId !== historyRequestId) {
+      return;
+    }
+    const repositoryName = repository.fullName;
+    console.error("Could not load repository commit history.", error);
+    resetHistory();
+    showCity(
+      DEMO_FILES,
+      "github-city",
+      "SAMPLE REPOSITORY",
+      "History could not be loaded · switched to built-in demo data",
+    );
+    status.textContent =
+      `Could not load history for ${repositoryName}: ${getErrorMessage(error)} Switched to the built-in demo.`;
+    setLoading(false);
+  } finally {
+    if (requestId === historyRequestId) {
+      historySlider.disabled = historyCommits.length === 0;
+      loadHistoryButton.disabled = historyCommits.length > 0;
+      setLoading(false);
+    }
+  }
+}
+
+async function loadHistory() {
+  if (!currentRepository) {
+    historyStatus.textContent = "Build a city from a public GitHub repository first.";
+    return;
+  }
+
+  const repository = currentRepository;
+  const requestId = ++historyRequestId;
+  loadHistoryButton.disabled = true;
+  setLoading(true, "Fetching the latest 30 commits…");
+  historyStatus.textContent = "Contacting GitHub for recent commit history…";
+  try {
+    const result = await fetchRecentCommits(repository);
+    if (
+      requestId !== historyRequestId ||
+      currentRepository?.fullName !== repository.fullName
+    ) {
+      return;
+    }
+    historyCommits = result.commits;
+    historySnapshots = new Map();
+    historyPanel.hidden = false;
+    historySlider.min = "0";
+    historySlider.max = String(historyCommits.length - 1);
+    historySlider.value = String(historyCommits.length - 1);
+    historySlider.disabled = false;
+    historyStatus.textContent = result.fromCache
+      ? "Recent commits loaded from cache."
+      : "Recent commits loaded from GitHub. Commit file trees load as you explore.";
+    loadHistoryButton.textContent = "History loaded";
+  } catch (error) {
+    if (requestId !== historyRequestId) {
+      return;
+    }
+    const repositoryName = repository.fullName;
+    console.error("Could not load commit history.", error);
+    resetHistory();
+    showCity(
+      DEMO_FILES,
+      "github-city",
+      "SAMPLE REPOSITORY",
+      "History could not be loaded · switched to built-in demo data",
+    );
+    status.textContent =
+      `Could not load history for ${repositoryName}: ${getErrorMessage(error)} Switched to the built-in demo.`;
+    setLoading(false);
+    return;
+  } finally {
+    if (requestId === historyRequestId) {
+      setLoading(false);
+      if (historyCommits.length > 0) {
+        loadHistoryButton.disabled = true;
+      }
+    }
+  }
+  await showSelectedHistoryCommit();
 }
 
 function getErrorMessage(error) {
@@ -215,6 +462,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const result = await fetchRepositoryFiles(repoInput.value);
     loadingText.textContent = `Building a city with ${result.files.length} files…`;
+    resetHistory();
     showCity(
       result.files,
       result.fullName,
@@ -234,6 +482,7 @@ form.addEventListener("submit", async (event) => {
 demoButton.addEventListener("click", () => {
   setLoading(true, "Loading the built-in demo…");
   try {
+    resetHistory();
     showCity(
       DEMO_FILES,
       "github-city",
@@ -250,6 +499,8 @@ demoButton.addEventListener("click", () => {
 });
 
 searchInput.addEventListener("input", () => updateSearch(searchInput.value));
+loadHistoryButton.addEventListener("click", loadHistory);
+historySlider.addEventListener("input", showSelectedHistoryCommit);
 closeDetailsButton.addEventListener("click", () => {
   detailsPanel.hidden = true;
   searchInput.focus();

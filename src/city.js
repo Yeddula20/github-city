@@ -59,33 +59,48 @@ function createDistrictLabel(folder) {
   return label;
 }
 
-function createBuilding(file, index, position, layout) {
+function createBuilding(file, index, position, layout, changeKind) {
   const height = getBuildingHeight(file.size);
   const column = index % layout.columns;
   const row = Math.floor(index / layout.columns);
   const width = Math.min(0.92, layout.spacingX * 0.72, layout.spacingZ * 0.72);
+  const isDeleted = changeKind === "deleted";
+  const color = isDeleted ? 0xf17878 : getFileColor(file.path);
   const material = new THREE.MeshStandardMaterial({
-    color: getFileColor(file.path),
-    emissive: getFileColor(file.path),
-    emissiveIntensity: 0.08,
+    color,
+    emissive: color,
+    emissiveIntensity: changeKind === "changed" ? 0.5 : 0.08,
     metalness: 0.15,
     roughness: 0.48,
+    transparent: isDeleted,
+    opacity: isDeleted ? 0.65 : 1,
   });
   const building = new THREE.Mesh(
     new THREE.BoxGeometry(width, height, width),
     material,
   );
 
+  const initialScale = isDeleted
+    ? 1.15
+    : changeKind === "added"
+      ? 0.08
+      : changeKind === "changed"
+        ? 0.72
+        : 1;
+  building.scale.y = initialScale;
   building.position.set(
     position.x - BUILDING_AREA_WIDTH / 2 + layout.spacingX * (column + 0.5),
-    height / 2 + 0.05,
+    height * initialScale / 2 + 0.05,
     position.z - BUILDING_AREA_DEPTH / 2 + layout.spacingZ * (row + 0.5),
   );
   building.userData.file = file;
+  building.userData.changeKind = changeKind;
+  building.userData.isDeleted = isDeleted;
+  building.userData.targetY = height / 2 + 0.05;
   return building;
 }
 
-function addDistrict(scene, folder, files, index, columnCount, rowCount, buildings) {
+function addDistrict(scene, folder, files, index, columnCount, rowCount, buildings, changeTypes) {
   const row = Math.floor(index / columnCount);
   const column = index % columnCount;
   const position = {
@@ -115,20 +130,37 @@ function addDistrict(scene, folder, files, index, columnCount, rowCount, buildin
     spacingZ: BUILDING_AREA_DEPTH / buildingRows,
   };
   files.forEach((file, fileIndex) => {
-    const building = createBuilding(file, fileIndex, { x: 0, z: 0 }, layout);
+    const building = createBuilding(
+      file,
+      fileIndex,
+      { x: 0, z: 0 },
+      layout,
+      file.isDeleted ? "deleted" : changeTypes.get(file.path),
+    );
     buildings.push(building);
     group.add(building);
   });
   scene.add(group);
 }
 
-export function createCity(container, files, { onSelect, tooltip } = {}) {
+export function createCity(
+  container,
+  files,
+  { onSelect, tooltip, changedFiles = new Map(), deletedFiles = [] } = {},
+) {
   if (files.length === 0) {
     throw new Error("The demo city needs at least one sample file.");
   }
 
+  const changeTypes = changedFiles instanceof Map
+    ? changedFiles
+    : new Map(Object.entries(changedFiles));
+  const cityFiles = [
+    ...files,
+    ...deletedFiles.map((file) => ({ ...file, isDeleted: true })),
+  ];
   const buildings = [];
-  const districts = getDistricts(files);
+  const districts = getDistricts(cityFiles);
   const columnCount = Math.ceil(Math.sqrt(districts.length));
   const rowCount = Math.ceil(districts.length / columnCount);
   const width = Math.max(DISTRICT_SIZE, columnCount * DISTRICT_SPACING);
@@ -166,7 +198,7 @@ export function createCity(container, files, { onSelect, tooltip } = {}) {
   scene.add(cityGround);
 
   districts.forEach(([folder, districtFiles], index) => {
-    addDistrict(scene, folder, districtFiles, index, columnCount, rowCount, buildings);
+    addDistrict(scene, folder, districtFiles, index, columnCount, rowCount, buildings, changeTypes);
   });
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -182,6 +214,37 @@ export function createCity(container, files, { onSelect, tooltip } = {}) {
 
   function render() {
     renderer.render(scene, camera);
+  }
+
+  let animationFrame = 0;
+  const animatedBuildings = buildings.filter((building) =>
+    ["added", "changed", "deleted"].includes(building.userData.changeKind),
+  );
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  if (animatedBuildings.length > 0 && !reduceMotion) {
+    const startedAt = performance.now();
+    const duration = 700;
+    function animateChanges(now) {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      for (const building of animatedBuildings) {
+        const changeKind = building.userData.changeKind;
+        const startingScale = changeKind === "added" ? 0.08 : changeKind === "deleted" ? 1.15 : 0.72;
+        const endingScale = changeKind === "deleted" ? 0.55 : 1;
+        building.scale.y = startingScale + (endingScale - startingScale) * eased;
+        building.position.y = building.userData.targetY * building.scale.y;
+        if (changeKind === "changed") {
+          building.material.emissiveIntensity = 0.5 * (1 - eased) + 0.08;
+        } else if (changeKind === "deleted") {
+          building.material.opacity = 0.65 * (1 - eased) + 0.18;
+        }
+      }
+      render();
+      if (progress < 1) {
+        animationFrame = requestAnimationFrame(animateChanges);
+      }
+    }
+    animationFrame = requestAnimationFrame(animateChanges);
   }
 
   function getBuildingAtPointer(event) {
@@ -255,7 +318,7 @@ export function createCity(container, files, { onSelect, tooltip } = {}) {
     }
 
     const building = getBuildingAtPointer(event);
-    if (building?.userData.file) {
+    if (building?.userData.file && !building.userData.isDeleted) {
       hideTooltip();
       onSelect?.(building.userData.file);
     }
@@ -294,11 +357,12 @@ export function createCity(container, files, { onSelect, tooltip } = {}) {
       const normalizedQuery = query.trim().toLowerCase();
       let matchCount = 0;
       for (const building of buildings) {
-        const matches =
-          normalizedQuery === "" ||
-          building.userData.file.path.toLowerCase().includes(normalizedQuery);
+        const matches = building.userData.isDeleted
+          ? normalizedQuery === ""
+          : normalizedQuery === "" ||
+            building.userData.file.path.toLowerCase().includes(normalizedQuery);
         building.visible = matches;
-        if (matches) {
+        if (matches && !building.userData.isDeleted) {
           matchCount += 1;
         }
       }
@@ -307,6 +371,7 @@ export function createCity(container, files, { onSelect, tooltip } = {}) {
       return matchCount;
     },
     dispose() {
+      cancelAnimationFrame(animationFrame);
       controls.removeEventListener("change", render);
       controls.dispose();
       renderer.domElement.removeEventListener("pointermove", onPointerMove);

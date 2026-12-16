@@ -488,6 +488,131 @@ h1 {
   border-top: 1px solid #253246;
 }
 
+.history-panel {
+  margin-top: 1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #29374a;
+  border-radius: 1rem;
+  background: rgb(15 24 38 / 94%);
+}
+
+.history-panel[hidden] {
+  display: none;
+}
+
+.history-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.history-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.history-description {
+  margin: 0.4rem 0 0;
+  color: #91a2b8;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.history-heading .details-eyebrow {
+  margin-bottom: 0.35rem;
+}
+
+.timeline-control {
+  margin-top: 1.25rem;
+}
+
+.timeline-control label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #d3deec;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.timeline-control input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: #75d8be;
+  cursor: pointer;
+}
+
+.timeline-control input:disabled {
+  cursor: wait;
+}
+
+.timeline-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.2rem;
+  color: #8395ab;
+  font-size: 0.68rem;
+}
+
+.history-commit-position,
+.history-commit-summary,
+.history-status,
+.history-height-note {
+  margin: 0.65rem 0 0;
+  color: #c8d6e8;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.history-commit-summary {
+  color: #e1ebf7;
+  font-weight: 650;
+}
+
+.history-status {
+  color: #91a2b8;
+}
+
+.history-height-note {
+  color: #f0c77b;
+}
+
+.change-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.change-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #35465c;
+  border-radius: 999px;
+  background: #101b29;
+  font-size: 0.7rem;
+}
+
+.change-count strong {
+  color: #eef4ff;
+}
+
+.change-added {
+  color: #8de0b0;
+}
+
+.change-modified {
+  color: #f0c77b;
+}
+
+.change-deleted {
+  color: #f18c8c;
+}
+
 .city-card-footer p {
   margin: 0;
   color: #91a2b8;
@@ -533,6 +658,14 @@ h1 {
 
   .repo-form-row {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .history-heading {
+    flex-direction: column;
+  }
+
+  .history-heading .secondary-button {
+    width: 100%;
   }
 
   .repo-form input {

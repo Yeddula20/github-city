@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchRepositoryFiles, parseRepositoryUrl } from "../src/github-api.js";
+import {
+  fetchCommitSnapshot,
+  fetchRecentCommits,
+  fetchRepositoryFiles,
+  parseRepositoryUrl,
+} from "../src/github-api.js";
 
 function jsonResponse(payload, status = 200, headers = {}) {
   return new Response(JSON.stringify(payload), {
@@ -131,4 +136,60 @@ test("turns network failures and empty repositories into useful errors", async (
     fetchRepositoryFiles("https://github.com/demo/empty"),
     /No files were found in the default branch/,
   );
+});
+
+test("loads at most 30 recent commits and caches the result", async (t) => {
+  let requestCount = 0;
+  const commits = Array.from({ length: 32 }, (_, index) => ({
+    sha: (index + 1).toString(16).padStart(40, "0"),
+    commit: {
+      author: { date: "2025-01-02T03:04:05Z" },
+      message: `Commit ${index}\nLong description`,
+    },
+  }));
+  mockFetch(t, async (url) => {
+    requestCount += 1;
+    assert.match(url, /\/repos\/demo\/history-test\/commits\?sha=main&per_page=30$/);
+    return jsonResponse(commits);
+  });
+
+  const repository = {
+    owner: "demo",
+    repository: "history-test",
+    defaultBranch: "main",
+  };
+  const first = await fetchRecentCommits(repository);
+  const second = await fetchRecentCommits(repository);
+
+  assert.equal(first.commits.length, 30);
+  assert.equal(first.commits[0].message, "Commit 0");
+  assert.equal(first.commits[0].date, "2025-01-02T03:04:05Z");
+  assert.equal(first.fromCache, false);
+  assert.equal(second.fromCache, true);
+  assert.equal(requestCount, 1);
+});
+
+test("loads commit snapshots with file SHAs and caches them", async (t) => {
+  let requestCount = 0;
+  const commitSha = "b".repeat(40);
+  mockFetch(t, async (url) => {
+    requestCount += 1;
+    assert.match(url, new RegExp(`/git/trees/${commitSha}\\?recursive=1$`));
+    return jsonResponse({
+      truncated: false,
+      tree: [
+        { path: "src/app.js", size: 42, sha: "blob-sha", type: "blob" },
+        { path: "src", type: "tree" },
+      ],
+    });
+  });
+
+  const repository = { owner: "demo", repository: "tree-cache-test" };
+  const first = await fetchCommitSnapshot(repository, commitSha);
+  const second = await fetchCommitSnapshot(repository, commitSha);
+
+  assert.deepEqual(first.files, [{ path: "src/app.js", size: 42, sha: "blob-sha" }]);
+  assert.equal(first.fromCache, false);
+  assert.equal(second.fromCache, true);
+  assert.equal(requestCount, 1);
 });

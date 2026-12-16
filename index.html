@@ -147,6 +147,57 @@
         </div>
       </section>
 
+      <section
+        id="history-panel"
+        class="history-panel"
+        aria-labelledby="history-title"
+        hidden
+      >
+        <div class="history-heading">
+          <div>
+            <p class="details-eyebrow">REPOSITORY HISTORY</p>
+            <h2 id="history-title">Commit timeline</h2>
+            <p class="history-description">
+              Explore the latest commits. File changes animate as the city moves.
+            </p>
+          </div>
+          <button id="load-history" class="secondary-button" type="button">
+            Load last 30 commits
+          </button>
+        </div>
+        <div class="timeline-control">
+          <label for="history-slider">Select a commit</label>
+          <input
+            id="history-slider"
+            type="range"
+            min="0"
+            max="0"
+            value="0"
+            disabled
+            aria-label="Select a recent commit"
+          />
+          <div class="timeline-labels">
+            <span>Older</span>
+            <span>Latest</span>
+          </div>
+          <p id="history-commit-position" class="history-commit-position">
+            Load commit history to begin.
+          </p>
+          <p id="history-commit-summary" class="history-commit-summary"></p>
+        </div>
+        <div class="change-summary" aria-label="Changes between the selected commits">
+          <span class="change-count change-added">Added <strong id="added-count">0</strong></span>
+          <span class="change-count change-modified">Changed <strong id="changed-count">0</strong></span>
+          <span class="change-count change-deleted">Deleted <strong id="deleted-count">0</strong></span>
+        </div>
+        <p id="history-height-note" class="history-height-note" hidden>
+          Past view selected — building heights are approximate.
+        </p>
+        <p id="history-status" class="history-status" role="status">
+          Commit history is available for public GitHub repositories.
+        </p>
+      </section>
+
       <p class="phase-note">
         Drag to rotate · Scroll or pinch to zoom · Right-drag or two fingers to
         pan · Click a building for details
