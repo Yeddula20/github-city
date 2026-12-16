@@ -33,26 +33,56 @@
         </p>
       </header>
 
+      <form id="repo-form" class="repo-form">
+        <label for="repo-url">Build a city from a public GitHub repository</label>
+        <div class="repo-form-row">
+          <input
+            id="repo-url"
+            name="repo-url"
+            type="url"
+            placeholder="https://github.com/owner/repository"
+            autocomplete="url"
+            required
+          />
+          <button id="build-button" class="primary-button" type="submit">
+            Build City
+          </button>
+          <button id="demo-button" class="secondary-button" type="button">
+            Try Demo
+          </button>
+        </div>
+        <p class="form-help">Public repositories only. No token or sign-in needed.</p>
+      </form>
+
       <section class="city-card" aria-labelledby="city-heading">
         <div class="city-card-header">
           <div>
-            <p class="repo-label">SAMPLE REPOSITORY</p>
+            <p id="repo-label" class="repo-label">SAMPLE REPOSITORY</p>
             <h2 id="city-heading">github-city</h2>
           </div>
-          <span class="demo-badge"><span aria-hidden="true"></span> DEMO MODE</span>
+          <span id="source-badge" class="demo-badge">
+            <span aria-hidden="true"></span>
+            <span id="source-label">DEMO MODE</span>
+          </span>
         </div>
         <div id="city-stage" class="city-stage" aria-label="3D city visualization">
           <p class="city-message" role="status">Building your demo city…</p>
+          <div id="loading-overlay" class="loading-overlay" hidden>
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span id="loading-text">Fetching repository files…</span>
+          </div>
         </div>
         <div class="city-card-footer">
           <p id="city-status" role="status">Loading bundled sample files…</p>
-          <p class="no-api-note">Built-in sample data · no GitHub API calls</p>
+          <p id="city-source-note" class="no-api-note">
+            Built-in sample data · no GitHub API calls
+          </p>
         </div>
       </section>
 
       <p class="phase-note">
-        Phase 2 preview. In a later phase, you’ll be able to rotate, zoom, search,
-        and inspect each building.
+        Each folder is a district. Building height is based on file size; color is
+        based on file type.
       </p>
     </main>
   </body>

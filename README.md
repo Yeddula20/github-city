@@ -14,3 +14,17 @@ becomes a district, and each file becomes a building.
 The demo uses sample file data bundled with the app, so it makes no GitHub API
 calls and needs no token or backend. The Three.js library is loaded from a CDN,
 so your browser needs an internet connection to display the 3D scene.
+
+## Build a city from GitHub
+
+1. Copy the main URL of a public repository, for example
+   `https://github.com/octocat/Hello-World`.
+2. Paste it into the repository box and select **Build City**.
+3. GitHub City reads the repository's default branch and turns its files into
+   buildings. You can select **Try Demo** at any time to return to the bundled
+   sample city without contacting GitHub.
+
+The app sends unauthenticated requests to GitHub's public REST API. GitHub limits
+unauthenticated requests, so if you reach that limit, wait until the time shown
+in the message and try again. A city contains at most 500 files; the page says
+when it is showing only the first 500 or when GitHub reports an incomplete tree.

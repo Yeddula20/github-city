@@ -3,7 +3,8 @@ import { getBuildingHeight, getFileColor } from "./demo-data.js";
 
 const DISTRICT_SIZE = 10;
 const DISTRICT_SPACING = 12;
-const BUILDING_SPACING = 1.65;
+const BUILDING_AREA_WIDTH = DISTRICT_SIZE - 2;
+const BUILDING_AREA_DEPTH = DISTRICT_SIZE - 4;
 
 function getDistricts(files) {
   const districts = new Map();
@@ -11,6 +12,13 @@ function getDistricts(files) {
   for (const file of files) {
     const pathParts = file.path.split("/");
     const folder = pathParts.length > 1 ? pathParts.slice(0, -1).join("/") : "/";
+    for (let depth = 1; depth < pathParts.length; depth += 1) {
+      const parentFolder = pathParts.slice(0, depth).join("/");
+      if (!districts.has(parentFolder)) {
+        districts.set(parentFolder, []);
+      }
+    }
+
     const districtFiles = districts.get(folder) ?? [];
     districtFiles.push(file);
     districts.set(folder, districtFiles);
@@ -46,12 +54,15 @@ function createDistrictLabel(folder) {
     new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }),
   );
   label.scale.set(7.5, 1.9, 1);
-  label.position.set(0, 0.75, DISTRICT_SIZE / 2 - 0.9);
+  label.position.set(0, 0.75, DISTRICT_SIZE / 2 + 0.6);
   return label;
 }
 
-function createBuilding(file, index, position) {
+function createBuilding(file, index, position, layout) {
   const height = getBuildingHeight(file.size);
+  const column = index % layout.columns;
+  const row = Math.floor(index / layout.columns);
+  const width = Math.min(0.92, layout.spacingX * 0.72, layout.spacingZ * 0.72);
   const material = new THREE.MeshStandardMaterial({
     color: getFileColor(file.path),
     emissive: getFileColor(file.path),
@@ -60,16 +71,14 @@ function createBuilding(file, index, position) {
     roughness: 0.48,
   });
   const building = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, height, 0.92),
+    new THREE.BoxGeometry(width, height, width),
     material,
   );
 
-  const column = index % 4;
-  const row = Math.floor(index / 4);
   building.position.set(
-    position.x + (column - 1.5) * BUILDING_SPACING,
+    position.x - BUILDING_AREA_WIDTH / 2 + layout.spacingX * (column + 0.5),
     height / 2 + 0.05,
-    position.z + (row - 1) * BUILDING_SPACING - 0.45,
+    position.z - BUILDING_AREA_DEPTH / 2 + layout.spacingZ * (row + 0.5),
   );
   building.userData.file = file;
   return building;
@@ -97,8 +106,15 @@ function addDistrict(scene, folder, files, index, columnCount, rowCount) {
   group.add(platform);
   group.add(createDistrictLabel(folder));
 
+  const buildingColumns = Math.ceil(Math.sqrt(files.length));
+  const buildingRows = Math.ceil(files.length / buildingColumns);
+  const layout = {
+    columns: buildingColumns,
+    spacingX: BUILDING_AREA_WIDTH / buildingColumns,
+    spacingZ: BUILDING_AREA_DEPTH / buildingRows,
+  };
   files.forEach((file, fileIndex) => {
-    group.add(createBuilding(file, fileIndex, { x: 0, z: 0 }));
+    group.add(createBuilding(file, fileIndex, { x: 0, z: 0 }, layout));
   });
   scene.add(group);
 }
