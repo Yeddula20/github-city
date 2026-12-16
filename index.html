@@ -20,46 +20,101 @@
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
-    <main class="page">
-      <header class="intro">
+    <header class="topbar">
+      <div class="topbar-inner">
         <a class="brand" href="./" aria-label="GitHub City home">
-          <span class="brand-mark" aria-hidden="true">GC</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 34 30" focusable="false">
+              <path d="M2 27h30" />
+              <path d="M4 27V16h6v11M14 27V9h6v18M24 27V3h6v24" />
+            </svg>
+          </span>
           <span>GitHub City</span>
         </a>
-        <p class="eyebrow">A repository, reimagined</p>
-        <h1>Every folder,<br />a new district.</h1>
-        <p class="description">
-          A tiny codebase can still have a big skyline. Take a look around the
-          sample city.
-        </p>
-      </header>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a class="is-active" href="#explore">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m2 9 8-7 8 7M5 8v9h10V8M8 17v-5h4v5" />
+            </svg>
+            Explore
+          </a>
+          <a href="#about">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" />
+              <path d="M10 9v5M10 6h.01" />
+            </svg>
+            About
+          </a>
+          <a href="README.md" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M2 4.5c3-1 5-.5 8 1.5v12c-3-2-5-2.5-8-1.5zM18 4.5c-3-1-5-.5-8 1.5v12c3-2 5-2.5 8-1.5z" />
+            </svg>
+            Docs
+          </a>
+        </nav>
+      </div>
+    </header>
 
-      <form id="repo-form" class="repo-form">
-        <label for="repo-url">Build a city from a public GitHub repository</label>
-        <div class="repo-form-row">
-          <input
-            id="repo-url"
-            name="repo-url"
-            type="url"
-            placeholder="https://github.com/owner/repository"
-            autocomplete="url"
-            required
-          />
-          <button id="build-button" class="primary-button" type="submit">
-            Build City
-          </button>
-          <button id="demo-button" class="secondary-button" type="button">
-            Try Demo
-          </button>
+    <main class="page" id="explore">
+      <section class="hero" id="about">
+        <div class="hero-city-art" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
         </div>
-        <p class="form-help">Public repositories only. No token or sign-in needed.</p>
-      </form>
+        <div class="hero-content">
+          <p class="eyebrow"><span>A repository, reimagined</span></p>
+          <h1>Every folder, a new <span>district.</span></h1>
+          <p class="description">
+            Paste a GitHub link to see your code as a city.
+          </p>
+          <form id="repo-form" class="repo-form">
+            <label class="visually-hidden" for="repo-url">
+              Build a city from a public GitHub repository
+            </label>
+            <div class="repo-form-row">
+              <div class="repo-input-wrap">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M7.5 12.5 12.5 7.5M6 14H5a3 3 0 0 1 0-6h4m2-2h4a3 3 0 0 1 0 6h-1" />
+                </svg>
+                <input
+                  id="repo-url"
+                  name="repo-url"
+                  type="url"
+                  placeholder="https://github.com/owner/repository"
+                  autocomplete="url"
+                  required
+                />
+              </div>
+              <button id="build-button" class="primary-button" type="submit">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="m10 2 7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8M6.5 4l7 4" />
+                </svg>
+                Build City <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div class="form-actions">
+              <p class="form-help">Public repositories only. No sign-in needed.</p>
+              <button id="demo-button" class="text-button" type="button">
+                Try Demo
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
 
       <section class="city-card" aria-labelledby="city-heading">
         <div class="city-card-header">
-          <div>
-            <p id="repo-label" class="repo-label">SAMPLE REPOSITORY</p>
-            <h2 id="city-heading">github-city</h2>
+          <div class="repo-heading">
+            <span class="repo-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20">
+                <rect x="3" y="2" width="14" height="16" rx="2" />
+                <path d="M7 15h6" />
+              </svg>
+            </span>
+            <div>
+              <p id="repo-label" class="repo-label">SAMPLE REPOSITORY</p>
+              <h2 id="city-heading">github-city</h2>
+            </div>
           </div>
           <span id="source-badge" class="demo-badge">
             <span aria-hidden="true"></span>
@@ -68,20 +123,46 @@
         </div>
         <div class="city-tools">
           <div class="search-control">
-            <label for="file-search">Search files</label>
-            <input
-              id="file-search"
-              type="search"
-              placeholder="Search by file name or path"
-              autocomplete="off"
-            />
+            <label class="visually-hidden" for="file-search">Search files</label>
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="8.5" cy="8.5" r="5.5" />
+                <path d="m13 13 5 5" />
+              </svg>
+              <input
+                id="file-search"
+                type="search"
+                placeholder="Search by file name or path"
+                autocomplete="off"
+              />
+            </div>
             <p id="search-status" class="search-status" role="status">
               Showing all sample files
             </p>
           </div>
           <div class="file-legend" aria-label="File type color legend">
-            <p class="legend-title">FILE TYPE COLORS</p>
+            <p class="legend-title">FILE TYPE COLORS:</p>
             <ul id="file-legend-list" class="legend-items"></ul>
+          </div>
+          <div class="city-actions" aria-label="City controls">
+            <button
+              id="xray-button"
+              class="secondary-button"
+              type="button"
+              aria-pressed="false"
+              aria-label="Show the X-Ray estimate"
+            >
+              X-Ray
+            </button>
+            <button
+              id="fly-button"
+              class="secondary-button"
+              type="button"
+              aria-pressed="false"
+              aria-label="Fly through the city"
+            >
+              Fly
+            </button>
           </div>
         </div>
         <div id="city-stage" class="city-stage" aria-label="3D city visualization">
@@ -91,6 +172,55 @@
             <span id="loading-text">Fetching repository files…</span>
           </div>
           <div id="file-tooltip" class="file-tooltip" role="tooltip" hidden></div>
+          <div class="city-view-controls" role="group" aria-label="3D view controls">
+            <button type="button" data-city-control="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" data-city-control="zoom-out" aria-label="Zoom out">−</button>
+            <button
+              type="button"
+              data-city-control="background"
+              aria-label="Set black 3D background"
+              aria-pressed="false"
+              title="Toggle black background"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="3.2" />
+                <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.4 1.4M14.6 14.6 16 16M16 4l-1.4 1.4M5.4 14.6 4 16" />
+              </svg>
+            </button>
+            <button type="button" data-city-control="reset" aria-label="Reset camera">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M16.2 8A6.5 6.5 0 1 0 17 10M16.2 3.5V8h-4.5" />
+              </svg>
+            </button>
+          </div>
+          <div id="fly-controls" class="fly-controls" hidden>
+            <div class="fly-controls-heading">
+              <p>FLY MODE</p>
+              <button
+                class="close-button"
+                type="button"
+                data-fly-exit
+                aria-label="Exit fly mode"
+              >
+                Exit
+              </button>
+            </div>
+            <p class="fly-help">
+              Drag to look · WASD, Space, and Shift on keyboard or touch buttons on mobile
+            </p>
+            <div class="fly-touch-controls" aria-label="Touch movement controls">
+              <div class="fly-pad">
+                <button type="button" data-fly-key="KeyW" aria-label="Move forward">↑</button>
+                <button type="button" data-fly-key="KeyA" aria-label="Move left">←</button>
+                <button type="button" data-fly-key="KeyS" aria-label="Move backward">↓</button>
+                <button type="button" data-fly-key="KeyD" aria-label="Move right">→</button>
+              </div>
+              <div class="fly-vertical">
+                <button type="button" data-fly-key="Space">Rise</button>
+                <button type="button" data-fly-key="ShiftLeft">Descend</button>
+              </div>
+            </div>
+          </div>
         </div>
         <aside
           id="file-details"
@@ -141,32 +271,51 @@
         </aside>
         <div class="city-card-footer">
           <p id="city-status" role="status">Loading bundled sample files…</p>
-          <p id="city-source-note" class="no-api-note">
-            Built-in sample data · no GitHub API calls
-          </p>
+          <p id="city-source-note" class="no-api-note">Sample data</p>
         </div>
       </section>
 
+      <section class="dashboard-grid" aria-label="Repository insights">
+        <aside id="xray-panel" class="dashboard-card xray-panel" aria-labelledby="xray-title">
+          <div class="dashboard-card-heading">
+            <div class="dashboard-title">
+              <span class="dashboard-icon xray-icon" aria-hidden="true">ϟ</span>
+              <h2 id="xray-title">Top 5 Frequently Changed Files</h2>
+              <span class="estimate-tag">ESTIMATE</span>
+            </div>
+            <button id="clear-xray" class="panel-action" type="button">
+              Clear highlight
+            </button>
+          </div>
+          <p id="xray-status" class="xray-status" role="status"></p>
+          <ol id="xray-list" class="xray-list"></ol>
+        </aside>
+
       <section
         id="history-panel"
-        class="history-panel"
+        class="dashboard-card history-panel"
         aria-labelledby="history-title"
-        hidden
       >
-        <div class="history-heading">
-          <div>
-            <p class="details-eyebrow">REPOSITORY HISTORY</p>
-            <h2 id="history-title">Commit timeline</h2>
-            <p class="history-description">
-              Explore the latest commits. File changes animate as the city moves.
-            </p>
+        <div class="dashboard-card-heading">
+          <div class="dashboard-title">
+            <span class="dashboard-icon history-icon" aria-hidden="true">◷</span>
+            <h2 id="history-title">Change history</h2>
           </div>
-          <button id="load-history" class="secondary-button" type="button">
-            Load last 30 commits
+          <button
+            id="load-history"
+            class="panel-action"
+            type="button"
+            aria-label="Load recent commits"
+            hidden
+          >
+            History
           </button>
         </div>
-        <div class="timeline-control">
-          <label for="history-slider">Select a commit</label>
+        <p id="history-description" class="history-description" hidden>
+          Move the slider to see how files changed.
+        </p>
+        <div id="history-timeline" class="timeline-control" hidden>
+          <label for="history-slider">Choose a point in time</label>
           <input
             id="history-slider"
             type="range"
@@ -174,18 +323,18 @@
             max="0"
             value="0"
             disabled
-            aria-label="Select a recent commit"
+            aria-label="Choose a point in time"
           />
           <div class="timeline-labels">
             <span>Older</span>
             <span>Latest</span>
           </div>
           <p id="history-commit-position" class="history-commit-position">
-            Load commit history to begin.
+            Build a public repository to load history.
           </p>
           <p id="history-commit-summary" class="history-commit-summary"></p>
         </div>
-        <div class="change-summary" aria-label="Changes between the selected commits">
+        <div id="history-change-summary" class="change-summary" aria-label="Changes between the selected commits" hidden>
           <span class="change-count change-added">Added <strong id="added-count">0</strong></span>
           <span class="change-count change-modified">Changed <strong id="changed-count">0</strong></span>
           <span class="change-count change-deleted">Deleted <strong id="deleted-count">0</strong></span>
@@ -194,11 +343,12 @@
           Past view selected — building heights are approximate.
         </p>
         <p id="history-status" class="history-status" role="status">
-          Commit history is available for public GitHub repositories.
+          Build a public repository to see its history.
         </p>
       </section>
+      </section>
 
-      <p class="phase-note">
+      <p class="phase-note" id="docs">
         Drag to rotate · Scroll or pinch to zoom · Right-drag or two fingers to
         pan · Click a building for details
       </p>
